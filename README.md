@@ -1,5 +1,7 @@
 # CareerDesk • AI Job Search Coach
 
+[**Try the live demo**](https://jamesno.github.io/CareerDesk-AI-Job-Search-Coach/) · [Run locally](#run-locally) · [View tests](tests/smoke.cjs)
+
 CareerDesk helps a job seeker answer three questions before a recruiter calls. Which résumé did I send? What pay range did we discuss? When should I follow up?
 
 The tracker connects applications to recruiter details, résumé versions and cover letters. It runs in the browser with no backend or API key.
