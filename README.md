@@ -1,5 +1,7 @@
 # CareerDesk • AI Job Search Coach
 
+[![License Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-076b57.svg)](LICENSE)
+
 [**Try the live demo**](https://jamesno.github.io/CareerDesk-AI-Job-Search-Coach/) · [Run locally](#run-locally) · [View tests](tests/smoke.cjs)
 
 CareerDesk helps a job seeker answer three questions before a recruiter calls. Which résumé did I send? What pay range did we discuss? When should I follow up?
@@ -62,3 +64,9 @@ For a browser check, create a fictional application with two contact methods and
 - Add calendar export for reminders.
 - Track interview conversion by job source.
 - Improve keyboard navigation and automated browser coverage.
+
+## License and participation
+
+The [Apache-2.0 license](LICENSE) applies to original software contributions released by the maintainer to the extent the maintainer holds the relevant rights. Third-party materials retain their own terms. See [copyright](COPYRIGHT.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+[Contributing](CONTRIBUTING.md) · [Reporting a security issue](SECURITY.md)
