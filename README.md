@@ -4,6 +4,8 @@
 
 CareerDesk helps a job seeker answer three questions before a recruiter calls. Which résumé did I send? What pay range did we discuss? When should I follow up?
 
+![CareerDesk demo dashboard with six fictional applications and two follow-ups due](assets/dashboard.jpg)
+
 The tracker connects applications to recruiter details, résumé versions and cover letters. It runs in the browser with no backend or API key.
 
 ## Try a two-minute demo
