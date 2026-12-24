@@ -1,0 +1,8 @@
+.writebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0;padding:12px;background:#edf7f3;border-radius:12px;color:#10594a}
+.writebar small{flex:1 1 210px}.writebar button,.writeone{background:white;color:#096851;font-size:13px;padding:7px 10px}
+.writeone{margin:-6px 0 12px auto}.writer{width:min(685px,95%)}.writer .reviewTop{position:sticky;top:-24px;background:white;padding:12px 0;z-index:1;border-bottom:1px solid #dfe6e2;flex-wrap:wrap}
+.writer .entry{border:1px solid #d9e4df;padding:14px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+.writer .entry p{margin:8px 0;white-space:pre-wrap;max-height:165px;overflow:auto}.writer mark{background:#ffe6cf;border-radius:4px;padding:1px 2px}.writer .entry label{margin:8px 0}.writer textarea{min-height:95px;max-height:260px}
+.writer .entry input,.writer .entry textarea{background:#f2faf6;color:#125943}.writer .entry button{padding:7px 14px}.writer .type{font-size:12px;letter-spacing:.3px;color:#086c59;font-weight:700}
+.writer .sub{margin:9px 0}.writer .entry .sub{font-size:12px}.writer [hidden]{display:none}.writer .empty{padding:24px 10px}
+@media(max-width:600px){.writer .reviewTop{top:-16px}.writer{padding:16px}.writer h2{font-size:17px}}
