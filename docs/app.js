@@ -13,22 +13,45 @@ let req=indexedDB.open('CareerDeskPortfolioV1',1);req.onupgradeneeded=()=>req.re
 function read(){let r=db.transaction('records').objectStore('records').get(String(demo));r.onsuccess=()=>{data=r.result||(demo?sample():empty());go(0)}}
 function save(after){let t=db.transaction('records','readwrite');t.objectStore('records').put(data,String(demo));t.oncomplete=()=>{dlg.close();render();if(after)after()};t.onabort=()=>{alert('Could not save. Check available browser storage.');read()}}
 function toggle(){demo=!demo;localStorage.careerDeskPortfolioView=demo?'demo':'personal';read()}
-function go(i,f=''){page=i;filter=f;search='';sort='Recent';dlg.close();render()}
-const find=(type,key)=>data[type].find(x=>x.id===key),lead=s=>['Saved','Recruiter contacted me'].includes(s),active=j=>lead(j.status)||stages.indexOf(j.status)<5,queue=()=>data.jobs.filter(j=>active(j)&&j.due).sort((a,b)=>a.due.localeCompare(b.due)),due=()=>queue().filter(j=>j.due<=date()),btn=(t,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(arr,v)=>arr.map(a=>'<option '+(a===v?'selected':'')+'>'+esc(a)+'</option>').join('')
+let trackerPage=0
+function go(i,f=''){trackerPage=0;page=i;filter=f;search='';sort='Recent';dlg.close();render()}
+const find=(type,key)=>data[type].find(x=>x.id===key),lead=s=>['Saved','Recruiter contacted me'].includes(s),active=j=>lead(j.status)||stages.indexOf(j.status)<5,queue=()=>data.jobs.filter(j=>active(j)&&j.due).sort((a,b)=>a.due.localeCompare(b.due)),due=()=>{const today=date();return queue().filter(j=>j.due<=today)},btn=(t,fn,c='')=>'<button type="button" class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(arr,v)=>arr.map(a=>'<option '+(a===v?'selected':'')+'>'+esc(a)+'</option>').join('')
 function render(){
 data.letters??=[]
 $('nav').innerHTML=[...pages,'Cover letters'].map((p,i)=>btn(icon(i===5?'Résumés':p)+p,'go('+i+')',page===i?'on':'')).join('')
 $('#mode').textContent=demo?'Exit demo':'View demo'
-let titles=['Job applications','Résumé builder','Recruiters','Follow-ups','Career coach','Cover letters'],adds=['Add application','New résumé','Add recruiter','Add application','Edit goal','New cover letter'],actions=['job()','resume()','contact()','job()','editGoal()','letter()'],n=due().length,q=queue(),focus=q[0],j=data.jobs
+let titles=['Job applications','Résumé builder','Recruiters','Follow-ups','Career coach','Cover letters'],adds=['Add application','New résumé','Add recruiter','Add application','Edit goal','New cover letter'],actions=['job()','resume()','contact()','job()','editGoal()','letter()'],q=queue(),today=date(),n=q.filter(x=>x.due<=today).length,focus=q[0],j=data.jobs
 let hero='<div class="hero">'+landscape()+'<article><div class="eyebrow">'+icon('Coach')+' &nbsp; COACH’S PICK</div><h2>'+(n?n+' follow-up'+(n===1?'':'s')+' due today or earlier':focus?'Next up · '+when(focus.due):j.length?'Plan your next move':'Start with one application')+'</h2><p>'+(focus?'Check in with '+esc(find('contacts',focus.cid)?.name||focus.company)+' about the '+esc(focus.role)+' role at '+esc(focus.company)+'.':j.length?'Review your open roles and set a follow-up date.':'Link a résumé and set a date to check back with the recruiter.')+'</p>'+btn((focus?'Review follow-ups':j.length?'Open coach':'Add application')+icon('arrow'),focus?'go(3)':j.length?'go(4)':'job()')+'</article></div>'
 let stats='<div class=stats>'+[['Applications','Total applications',j.filter(x=>x.applied).length,1,'Submitted'],['Recruiters','Interviews',j.filter(x=>x.status==='Interview').length,3,'Interview'],['Follow-ups','Follow-ups due',n,2,'Due'],['Offer','Offers',j.filter(x=>x.status==='Offer').length,4,'Offer']].map(([k,t,v,c,f])=>btn('<span class=tile style="background:'+colors[c]+'">'+icon(k)+'</span><span><strong>'+v+'</strong><small>'+t+'</small></span>',"go(0,'"+f+"')",'panel')).join('')+'</div>'
-$('main').innerHTML='<div class="row heading"><div><h1>'+titles[page]+'</h1><p class=sub>'+(demo?'Fictional demo · Use sample information only':esc(data.goal||goal))+'</p></div>'+btn(icon('plus')+adds[page],actions[page],'primary')+'</div>'+(page===0?hero+stats+'<section class=panel><div class="row tools"><h2>Application tracker</h2><div class=actions><input aria-label="Search applications" placeholder="Search jobs or companies" oninput="search=this.value;rows()" value="'+esc(search)+'"><select aria-label="Filter status" onchange="filter=this.value;rows()">'+opts(['All statuses','Submitted','Due',...stages],filter)+'</select><select aria-label="Sort" onchange="sort=this.value;rows()">'+opts(['Recent','Follow-up date','Company'],sort)+'</select></div></div><div class=scroll id=rows></div></section>':'<div class=list id=list></div>')+'<footer class=row><small>Use sample data on public demos · Saved in this browser only · Back up before switching devices or clearing data.</small><div class=actions>'+btn('Export backup','backup()','plain')+btn('Restore backup',"$('[type=file]').click()",'plain')+'<input hidden type=file accept=".json" onchange="restore(this)"></div></footer>'
+$('main').innerHTML='<div class="row heading"><div><h1>'+titles[page]+'</h1><p class=sub>'+(demo?'Fictional demo · Use sample information only':esc(data.goal||goal))+'</p></div>'+btn(icon('plus')+adds[page],actions[page],'primary')+'</div>'+(page===0?hero+stats+'<section class=panel><div class="row tools"><h2>Application tracker</h2><div class=actions><input aria-label="Search applications" placeholder="Search jobs or companies" oninput="search=this.value;rows(0)" value="'+esc(search)+'"><select aria-label="Filter status" onchange="filter=this.value;rows(0)">'+opts(['All statuses','Submitted','Due',...stages],filter)+'</select><select aria-label="Sort" onchange="sort=this.value;rows(0)">'+opts(['Recent','Follow-up date','Company'],sort)+'</select></div></div><div class=scroll id=rows></div><div id=pager aria-live=polite></div></section>':'<div class=list id=list></div>')+'<footer class=row><small>Use sample data on public demos · Saved in this browser only · Back up before switching devices or clearing data.</small><div class=actions>'+btn('Export backup','backup()','plain')+btn('Restore backup',"$('[type=file]').click()",'plain')+'<input hidden type=file accept=".json" onchange="restore(this)"></div></footer>'
 if(!page)rows();else list()
 }
-function rows(){let a=data.jobs.filter(j=>(!filter||filter==='All statuses'||j.status===filter||filter==='Submitted'&&j.applied||filter==='Due'&&due().includes(j))&&[j.company,j.role,j.methods,j.payPeriod,payText(j),find('contacts',j.cid)?.email,find('contacts',j.cid)?.name,find('res',j.rid)?.title].join(' ').toLowerCase().includes(search.toLowerCase()))
+const pageSize=25
+function rows(index=trackerPage){
+ const today=date(), term=search.toLowerCase().trim()
+ const contacts=new Map(data.contacts.map(c=>[c.id,c]))
+ const resumes=term?new Map(data.res.map(r=>[r.id,r.title])):null
+ const a=data.jobs.filter(j=>{
+  if(filter && filter!=='All statuses' && j.status!==filter &&
+    !(filter==='Submitted' && j.applied) &&
+    !(filter==='Due' && active(j) && j.due && j.due<=today))return false
+  if(!term)return true
+  const c=contacts.get(j.cid)
+  return [j.company,j.role,j.methods,j.payPeriod,payText(j),c?.email,c?.name,resumes.get(j.rid)].join(' ').toLowerCase().includes(term)
+ })
 a.sort((x,y)=>sort==='Company'?x.company.localeCompare(y.company):sort==='Recent'?(y.applied||'').localeCompare(x.applied||''):(x.due||'z').localeCompare(y.due||'z'))
-$('#rows').innerHTML=a.length?'<table><thead><tr>'+['Job title & company','Status','Date applied','Recruiter','Follow-up','Pay rate','Actions'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+a.map((j,i)=>'<tr onclick="job(\''+j.id+'\')"><td><div class=role><span class=badge style="background:'+colors[[3,1,2,4,0][i%5]]+'">'+esc(j.company[0])+'</span><div><b>'+esc(j.role)+'</b><br><small>'+esc(j.company)+'</small>'+letterShortcut(j)+'</div></div></td><td><span class=pill style="background:'+colors[stages.indexOf(j.status)]+'">'+j.status+'</span></td><td>'+fmt(j.applied)+'</td><td>'+esc(find('contacts',j.cid)?.name||'—')+(j.methods?'<br><small>'+esc(j.methods)+'</small>':'')+'</td><td class="'+(active(j)&&j.due&&j.due<=date()?'hot':'')+'">'+(active(j)?when(j.due):'—')+'</td><td class=rate>'+payText(j)+'</td><td>'+'<div class=rowtools>'+btn('Edit',"event.stopPropagation();job('"+j.id+"')",'plain')+btn('Delete',"event.stopPropagation();confirmJob('"+j.id+"')",'plain danger')+'</div>'+'</td></tr>').join('')+'</tbody></table>':'<div class=empty>'+(data.jobs.length?'No matching applications.'+btn('Clear filters','go(0)'):'No applications yet.'+btn('Add application','job()'))+'</div>'}
+const last=Math.max(0,Math.ceil(a.length/pageSize)-1)
+ trackerPage=Math.max(0,Math.min(index,last))
+ const first=trackerPage*pageSize, visible=a.slice(first,first+pageSize)
+ $('#pager').innerHTML=last?'<div class="row tools"><span>'+(first+1)+'–'+(first+visible.length)+' of '+a.length+'</span><div class=actions>'+
+  '<button type=button onclick="turnPage(-1)" '+(!trackerPage?'disabled':'')+'>Previous</button>'+
+  '<button type=button onclick="turnPage(1)" '+(trackerPage===last?'disabled':'')+'>Next</button></div></div>':''
+ $('#rows').innerHTML=a.length?'<table><thead><tr>'+['Job title & company','Status','Date applied','Recruiter','Follow-up','Pay rate','Actions'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+visible.map((j,i)=>'<tr onclick="job(\''+j.id+'\')"><td><div class=role><span class=badge style="background:'+colors[[3,1,2,4,0][i%5]]+'">'+esc(j.company[0])+'</span><div><b>'+esc(j.role)+'</b><br><small>'+esc(j.company)+'</small>'+letterShortcut(j)+'</div></div></td><td><span class=pill style="background:'+colors[stages.indexOf(j.status)]+'">'+j.status+'</span></td><td>'+fmt(j.applied)+'</td><td>'+esc(contacts.get(j.cid)?.name||'—')+(j.methods?'<br><small>'+esc(j.methods)+'</small>':'')+'</td><td class="'+(active(j)&&j.due&&j.due<=date()?'hot':'')+'">'+(active(j)?when(j.due):'—')+'</td><td class=rate>'+payText(j)+'</td><td>'+'<div class=rowtools>'+btn('Edit',"event.stopPropagation();job('"+j.id+"')",'plain')+btn('Delete',"event.stopPropagation();confirmJob('"+j.id+"')",'plain danger')+'</div>'+'</td></tr>').join('')+'</tbody></table>':'<div class=empty>'+(data.jobs.length?'No matching applications.'+btn('Clear filters','go(0)'):'No applications yet.'+btn('Add application','job()'))+'</div>'}
 
+function turnPage(delta){
+ rows(trackerPage+delta)
+ $('#rows').scrollIntoView({block:'start'})
+}
 function modal(title,body,fn,label='Save',extras=''){if(dlg.open)dlg.close();dlg.innerHTML='<div class=row><h2>'+esc(title)+'</h2>'+btn('Close '+icon('close'),'dlg.close()','plain')+'</div><form>'+body+'<div class=actions style="margin-top:20px">'+(fn?'<button class=primary>'+label+'</button>':'')+extras+'</div></form>';dlg.querySelector('form').onsubmit=e=>{e.preventDefault();if(fn)fn(Object.fromEntries(new FormData(e.target)),e.target)};installWriter(dlg);dlg.showModal();dlg.scrollTop=0}
 function field(o,k,t,type='text',req=false){return '<label>'+t+(type==='area'?'<textarea rows="4" name="'+k+'" '+(req?'required':'')+'>'+esc(o[k])+'</textarea>':'<input name="'+k+'" type="'+type+'" value="'+esc(o[k])+'" '+(req?'required':'')+'>')+'</label>'}
 const pick=(o,k,t,type)=>'<label>'+t+'<select name="'+k+'"><option value="">None</option>'+data[type].map(r=>'<option value="'+r.id+'" '+(r.id===o[k]?'selected':'')+'>'+esc(r.title||r.name+' · '+r.company)+'</option>').join('')+'</select></label>'
@@ -96,9 +119,10 @@ function normalizePay(v){
  if(v.payMax&&Number(v.payMax)<Number(v.payRate))return 'The maximum cannot be lower than the minimum.'
  if(v.payMax===v.payRate)v.payMax=''
 }
+const dollars=[0,2].map(minimumFractionDigits=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits}))
 function payText(j){
  if(!j.payRate||!['Hourly','Annual'].includes(j.payPeriod))return '—'
- const usd=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:Number.isInteger(Number(n))?0:2})
+ const usd=n=>dollars[Number.isInteger(Number(n))?0:1].format(Number(n))
  return usd(j.payRate)+(j.payMax?'–'+usd(j.payMax):'')+(j.payPeriod==='Hourly'?'/hr':'/yr')
 }
 function job(key){let j=find('jobs',key)||{status:'Applied',applied:date(),due:date(7),log:[]},r=find('res',j.rid)
@@ -126,13 +150,33 @@ delete v.resumeMode;delete v.resumeName
 if(f.src){v.rid=id();data.res.unshift({id:v.rid,title:f.filename+' · '+v.company,...f})}
 delete v.file;delete v.newName;delete v.newMail
 if(!key||v.status!==j.status)j.log.unshift(date()+' · '+v.status)
-const jobId=key||id(),choice=v.openLetter;delete v.openLetter;put('jobs',{...v,id:jobId,log:j.log},choice?()=>letter(choice==='new'?null:choice,jobId):null)},'Save application',(key?btn('Follow-up draft',"draft('"+key+"')"):'')+(r?btn('View saved résumé',"resume('"+r.id+"')"):'')+del('jobs',key))
+const jobId=key||id(),choice=v.openLetter;delete v.openLetter;put('jobs',{...v,id:jobId,log:j.log},choice?()=>letter(choice==='new'?null:choice,jobId):null)},'Save application',(key?btn(active(j)?'Follow-up draft':'Closing message',"draft('"+key+"')"):'')+(r?btn('View saved résumé',"resume('"+r.id+"')"):'')+del('jobs',key))
 switchResume($('dialog form'));showRecruiter($('dialog form'));changeStage($('dialog form'),false)}
 function changeStage(f,reset=true){let s=f.elements.status.value,a=f.elements.applied,d=f.elements.due;a.max=date();a.required=!lead(s);if(reset){if(lead(s))a.value='';else if(!a.value)a.value=date();if(!active({status:s}))d.value=''}d.readOnly=!active({status:s});a.readOnly=lead(s)}
 function contact(key){let c=find('contacts',key)||{};modal('Recruiter details',field(c,'name','Full name','text',true)+field(c,'company','Organization')+field(c,'email','Email','email')+field(c,'phone','Phone','tel')+field(c,'notes','Notes and contact history','area'),v=>put('contacts',{...v,id:key||id()}),'Save recruiter',del('contacts',key))}
 const sections={summary:'Professional summary',skills:'Technical skills',experience:'Experience',projects:'Projects',education:'Education & certifications'}
+function attachmentOptions(r){
+ if(!r.src)return upload
+ return '<label>Attachment for this new version<select name="attachment" onchange="changeAttachment(this)">'+
+  '<option value="keep">Keep '+esc(r.filename)+'</option><option value="replace">Replace with another file</option>'+
+  '<option value="remove">Remove from this version only</option></select></label>'+
+  '<small>Text edits do not change the attached document. The original version keeps its file.</small>'+
+  '<div id="replacement" hidden>'+upload+'</div>'
+}
+function changeAttachment(choice){
+ const replace=choice.value==='replace', file=choice.form.elements.file
+ $('#replacement').hidden=!replace
+ file.required=replace
+ if(!replace)file.value=''
+}
 function resume(key){let r=find('res',key)||{name:demo?'Sample Candidate':'',contact:demo?'':''}
-modal(key?'Résumé version':'Build a résumé',(key?'<p class=sub>Saving creates a separate version. The original stays linked to past applications.</p>':'')+field(r,'title','Version name','text',true)+(r.src?btn('Download '+esc(r.filename),"downloadFile('"+key+"')"):'')+upload+'<small>Attachments are stored as submitted. Fill in the fields below for printing and keyword analysis.</small>'+field(r,'name','Your name')+field(r,'contact','Location, email, phone and links')+Object.entries(sections).map(([k,t])=>field(r,k,t,'area')).join('')+field({},'description','Paste target job description for keyword check','area')+btn('Check keywords','matchResume()')+'<div id=match></div>',async v=>{let f;try{f=await fileData(v.file)}catch(e){return alert(e.message)}delete v.file;delete v.description;if(key&&v.title===r.title)v.title+=' · copy';put('res',{...v,...f,id:id()})},key?'Save as new version':'Save résumé',btn('Print / Save PDF','printResume()')+del('res',key))}
+modal(key?'Résumé version':'Build a résumé',(key?'<p class=sub>Saving creates a separate version. The original stays linked to past applications.</p>':'')+field(r,'title','Version name','text',true)+(r.src?btn('Download '+esc(r.filename),"downloadFile('"+key+"')"):'')+attachmentOptions(r)+'<small>Attachments are stored as submitted. Fill in the fields below for printing and keyword analysis.</small>'+field(r,'name','Your name')+field(r,'contact','Location, email, phone and links')+Object.entries(sections).map(([k,t])=>field(r,k,t,'area')).join('')+field({},'description','Paste target job description for keyword check','area')+btn('Check keywords','matchResume()')+'<div id=match></div>',async v=>{
+ let f
+ if(v.attachment==='replace'&&!v.file?.size)return alert('Choose a nonempty replacement file.')
+ try{
+  f=v.attachment==='keep'?{src:r.src,filename:r.filename}:v.attachment==='remove'?{}:await fileData(v.file)
+ }catch(e){return alert(e.message)}
+ delete v.attachment;delete v.file;delete v.description;if(key&&v.title===r.title)v.title+=' · copy';put('res',{...v,...f,id:id()})},key?'Save as new version':'Save résumé',btn('Print / Save PDF','printResume()')+del('res',key))}
 function downloadFile(key){let r=find('res',key),a=document.createElement('a');a.href=r.src;a.download=r.filename;a.click()}
 function printResume(){let v=Object.fromEntries(new FormData($('dialog form')));if(!v.name||!Object.keys(sections).some(k=>v[k]))return alert('Enter a name and résumé content before printing.');$('#paper').innerHTML='<h1>'+esc(v.name)+'</h1>'+esc(v.contact)+Object.entries(sections).map(([k,t])=>v[k]?'<h2>'+t+'</h2>'+esc(v[k]):'').join('');dlg.close();window.print();dlg.showModal()}
 function keywords(text,body){let words=text.toLowerCase().match(/[a-z][a-z0-9+#.-]*/g)||[],stop=new Set('the and you our will with from this that your for job have work are about their role who can other all years experience ability skills required team must into such including working strong responsibilities join what looking seeking position using use has across should within they more preferred requirements knowledge understanding'.split(' ')),freq=new Map()
@@ -140,8 +184,12 @@ for(let word of words){let k=word.replace(/[.-]+$/,'');if(k.length>=3&&!stop.has
 let terms=[...freq.keys()].sort((a,b)=>freq.get(b)-freq.get(a)).slice(0,24),have=new Set((body.toLowerCase().match(/[a-z][a-z0-9+#.-]*/g)||[]).map(x=>x.replace(/[.-]+$/,'')))
 return terms.length?'Found in résumé — '+(terms.filter(x=>have.has(x)).join(', ')||'none')+'\nReview — '+(terms.filter(x=>!have.has(x)).join(', ')||'none')+'\nOnly add skills you can demonstrate.':'Paste a job description to compare.'}
 function matchResume(){let v=Object.fromEntries(new FormData($('dialog form')));$('#match').className='note';$('#match').textContent=keywords(v.description,Object.keys(sections).map(k=>v[k]).join(' '))}
-function draft(key){let j=find('jobs',key),c=find('contacts',j.cid),r=find('res',j.rid),v={message:'Hello '+(c?.name.split(' ')[0]||'Hiring Team')+',\n\n'+({'Recruiter contacted me':'Thank you for reaching out about the '+j.role+' opportunity at '+j.company+'. Could you share the job description and the next steps?',Saved:'I’m interested in the '+j.role+' opening at '+j.company+'. Could you share what the team values most in a candidate?',Interview:'Thank you for considering me for the '+j.role+' position at '+j.company+'. Could you confirm the next steps and any materials I should prepare?',Offer:'Thank you for the '+j.role+' offer. Could you confirm the decision deadline and the next steps in writing?',Rejected:'Thank you for considering my application. I would appreciate any feedback you can share.'}[j.status]||'I’m following up on my application for the '+j.role+' role at '+j.company+' submitted on '+fmt(j.applied)+'. Is there an update on the hiring timeline? I’d be happy to provide any additional information.')+'\n\nBest regards,\n'+(r?.name||(demo?'Sample Candidate':'[Your name]')),due:active(j)?date(7):''}
-modal('Follow-up · '+j.company,'<p>'+esc(c?.email||'No recruiter email linked')+'</p>'+field(v,'message','Editable message · copy and send yourself','area')+btn('Copy message','copyDraft(this)')+field(v,'due','Next reminder · clear to finish','date')+'<small>Log only after contacting the recruiter. Nothing is sent automatically.</small>',x=>{j.due=x.due;j.log.unshift(date()+' · Followed up — '+x.message);save()},'Log completed follow-up');$('dialog textarea').rows=10}
+function draft(key){
+ const j=find('jobs',key)
+ if(dlg.open && dlg.querySelector('select[name=status]')?.value && dlg.querySelector('select[name=status]').value!==j.status)
+  return alert('Save the new application status before drafting a message.')
+ const c=find('contacts',j.cid),r=find('res',j.rid),v={message:'Hello '+(c?.name.split(' ')[0]||'Hiring Team')+',\n\n'+({'Recruiter contacted me':'Thank you for reaching out about the '+j.role+' opportunity at '+j.company+'. Could you share the job description and the next steps?',Saved:'I’m interested in the '+j.role+' opening at '+j.company+'. Could you share what the team values most in a candidate?',Interview:'Thank you for considering me for the '+j.role+' position at '+j.company+'. Could you confirm the next steps and any materials I should prepare?',Offer:'Thank you for the '+j.role+' offer. Could you confirm the decision deadline and the next steps in writing?',Accepted:'Thank you for the opportunity to join '+j.company+' as '+j.role+'. I look forward to working with the team. Please let me know if you need anything from me before my start date.',Withdrawn:'Thank you for your time and consideration. I have withdrawn my application for the '+j.role+' position at '+j.company+'. I wish you and the team all the best.',Rejected:'Thank you for considering my application. I would appreciate any feedback you can share.'}[j.status]||'I’m following up on my application for the '+j.role+' role at '+j.company+' submitted on '+fmt(j.applied)+'. Is there an update on the hiring timeline? I’d be happy to provide any additional information.')+'\n\nBest regards,\n'+(r?.name||(demo?'Sample Candidate':'[Your name]')),due:active(j)?date(7):''}
+modal((active(j)?'Follow-up · ':'Closing message · ')+j.company,'<p>'+esc(c?.email||'No recruiter email linked')+'</p>'+field(v,'message','Editable message · copy and send yourself','area')+btn('Copy message','copyDraft(this)')+(active(j)?field(v,'due','Next reminder · clear to finish','date'):'<small>This application is closed. No reminder will be scheduled.</small>')+'<small>Log only after contacting the recruiter. Nothing is sent automatically.</small>',x=>{j.due=active(j)?x.due:'';j.log.unshift(date()+(active(j)?' · Followed up — ':' · Closing message — ')+x.message);save()},active(j)?'Log completed follow-up':'Log closing message');$('dialog textarea').rows=10}
 async function copyDraft(b){let a=$('dialog textarea');try{await navigator.clipboard.writeText(a.value);b.textContent='Copied'}catch{a.select();b.textContent='Press Ctrl+C to copy'}}
 function editGoal(){modal('Career goal',field({goal:data.goal||goal},'goal','Target roles and work preferences','area',true),v=>{data.goal=v.goal;save()})}
 
@@ -159,7 +207,33 @@ const tokenize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''
 const corpus=['next next priority prioritize today tasks action actions plan focus first do now what should i do next recommendations advice urgent','resume resume resumes match compare gaps missing keywords skills fit description tailor improve review cv qualifications experience relevant','interview interviews interview prepare prep questions practice star examples answer recruiter screening meeting technical','progress progress statistics stats report pipeline total count many applications submitted applied status overview results offers numbers how am i doing','contact recruiter contact follow up follow ups email write draft due overdue reminders reach message send who should i contact check in']
 const training=corpus.map(tokenize),vocab=new Set(training.flat())
 function predict(q){let words=tokenize(q).filter(w=>vocab.has(w)),scores=training.map(a=>words.reduce((s,w)=>s+Math.log((1+a.filter(x=>x===w).length)/(a.length+vocab.size)),0));return scores.indexOf(Math.max(...scores))}
-function ask(q){let selected=find('jobs',$('#target').value),a=selected?[selected]:data.jobs,kind=predict(q),open=a.filter(active),j=selected||queue().find(x=>x.due<=date())||open.find(x=>x.status==='Offer')||open.find(x=>x.status==='Interview')||queue()[0]||open[0],msg='',actions=''
+// Resolve names before applying the general priority queue.
+function coachTarget(q,chosen){
+ const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu,' ').trim()
+ const text=' '+normalize(q)+' '
+ function named(field){
+  const names=[...new Set(data.jobs.map(j=>normalize(j[field])))].filter(n=>n&&text.includes(' '+n+' '))
+  return names.filter(n=>!names.some(m=>m!==n&&(' '+m+' ').includes(' '+n+' ')))
+ }
+ const companies=named('company'),roles=named('role')
+ if(!companies.length&&roles.length&&/\bat\s+\S/i.test(q))
+  return {error:'I could not match that employer. Check the company name and job title.'}
+ if(!companies.length&&!roles.length){
+  if(/\b(?:at|with|for)\s+(?!me\b|my\b|an?\b|the\b|this\b|today\b|tomorrow\b|interviews?\b|follow up\b|next\b)\S/i.test(q))
+   return {error:'I could not match that name. Choose the application above or enter the full company and job title.'}
+  return {job:chosen}
+ }
+ const matches=data.jobs.filter(j=>(!companies.length||companies.includes(normalize(j.company)))&&(!roles.length||roles.includes(normalize(j.role))))
+ if(matches.length===1)return {job:matches[0]}
+ if(matches.includes(chosen)&&companies.length<=1&&roles.length<=1)return {job:chosen}
+ return {error:matches.length?'Which application do you mean? Select a specific role above and ask again.':'No application matches that company and title. Check the names and try again.'}
+}
+function ask(q){
+ const target=$('#target'), result=coachTarget(q,find('jobs',target.value))
+ if(result.error){$('#answer').textContent=result.error;$('#steps').innerHTML='';return}
+ const selected=result.job
+ if(selected)target.value=selected.id
+ let a=selected?[selected]:data.jobs,kind=predict(q),open=a.filter(active),j=selected||queue().find(x=>x.due<=date())||open.find(x=>x.status==='Offer')||open.find(x=>x.status==='Interview')||queue()[0]||open[0],msg='',actions=''
 if(kind===3){msg=a.filter(x=>x.applied).length+' submitted · '+a.filter(x=>x.status==='Saved').length+' saved · '+open.filter(x=>!x.due).length+' open without a reminder.\n'+stages.map(s=>s+' '+a.filter(x=>x.status===s).length).join('  /  ');actions=btn('Open tracker','go(0)')}
 else if(!j){msg='Add an open role that fits your goal — '+(data.goal||goal)+'. Record the exact résumé and set a follow-up date.';actions=btn('Add application','job()')}
 else{let r=find('res',j.rid),c=find('contacts',j.cid),body=Object.keys(sections).map(k=>r?.[k]||'').join(' ').trim()
